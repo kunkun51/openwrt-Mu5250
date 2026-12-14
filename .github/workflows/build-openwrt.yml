@@ -1,23 +1,23 @@
 name: Build ZTE U60 Pro OpenWrt (MU5250)
 
 # README declares ~35 GB disk is required for a full build.
-# Standard GitHub-hosted Linux runners only have ~14 GB free, so the default
-# runner below is a large runner (Team/Enterprise). Personal accounts can set
-# the runner to `self-hosted` when triggering the workflow, or use
-# `ubuntu-24.04` only if the build still fits after cleanup.
+# The `ubuntu-latest-*-cores` labels only exist as paid large runners on
+# Team/Enterprise plans; on personal accounts such a job stays queued forever.
+# Default to the free `ubuntu-24.04` runner (space is reclaimed by the cleanup
+# step below) and switch to `self-hosted` if the build runs out of disk.
 on:
   workflow_dispatch:
     inputs:
       runner:
         description: Runner label used for the full build
         required: true
-        default: ubuntu-latest-8-cores
+        default: ubuntu-24.04
         type: choice
         options:
-          - ubuntu-latest-8-cores
-          - ubuntu-latest-16-cores
           - ubuntu-24.04
           - self-hosted
+          - ubuntu-latest-8-cores
+          - ubuntu-latest-16-cores
       jobs:
         description: Parallel build jobs passed to make as -jN
         required: true
