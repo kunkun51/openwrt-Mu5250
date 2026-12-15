@@ -106,7 +106,8 @@ jobs:
           test -s dist/u60pro-openwrt-25.12.6-universal.tar.gz
           test -s dist/u60pro-openwrt-25.12.6-universal.tar.gz.sha256
           test -s dist/u60-install.sh
-          sha256sum -c dist/u60pro-openwrt-25.12.6-universal.tar.gz.sha256
+          # The checksum file records the bare tarball name, so verify from dist/.
+          (cd dist && sha256sum -c u60pro-openwrt-25.12.6-universal.tar.gz.sha256)
           {
             echo '## Build completed'
             echo
