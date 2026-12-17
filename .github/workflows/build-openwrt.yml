@@ -32,9 +32,13 @@ on:
         required: false
         default: http://192.168.0.2:8000
         type: string
+  # Nightly build: 22:00 UTC == 06:00 Asia/Shanghai (GitHub cron is always UTC).
+  schedule:
+    - cron: '0 22 * * *'
 
 permissions:
-  contents: read
+  # Write is required to push the upstream merge result back to this fork.
+  contents: write
 
 concurrency:
   group: u60-openwrt-build-${{ github.ref }}
@@ -43,23 +47,57 @@ concurrency:
 jobs:
   build:
     name: Full source build
-    runs-on: ${{ inputs.runner }}
+    # Scheduled runs have no inputs, so fall back to the free runner.
+    runs-on: ${{ github.event.inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 360
 
     env:
-      JOBS: ${{ inputs.jobs }}
-      BASE_URL: ${{ inputs.base_url }}
+      JOBS: ${{ github.event.inputs.jobs || '4' }}
+      BASE_URL: ${{ github.event.inputs.base_url || 'http://192.168.0.2:8000' }}
+      UPSTREAM_REPO: https://github.com/Jack-bin183/openwrt-Mu5250.git
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
-          persist-credentials: false
+          # Full history is needed to merge the upstream branch.
+          fetch-depth: 0
+          # Keep the token in origin's URL so the merge result can be pushed.
+          persist-credentials: true
+
+      - name: Merge upstream changes
+        id: merge
+        run: |
+          git remote add upstream "$UPSTREAM_REPO"
+          git fetch --no-tags upstream main
+          before="$(git rev-parse HEAD)"
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              merge --no-edit FETCH_HEAD
+          after="$(git rev-parse HEAD)"
+          if [ "$before" = "$after" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date with upstream."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          git log --oneline -5
+
+      - name: Push merge result to fork
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "Pushed upstream merge to ${GITHUB_REPOSITORY}@${GITHUB_REF_NAME}"
+
+      - name: Set build stamp
+        id: stamp
+        run: |
+          # Beijing time so the artifact name shows when it was produced.
+          echo "date=$(TZ=Asia/Shanghai date +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
 
       - name: Show runner resources
         run: |
-          echo "Runner: ${{ inputs.runner }}"
+          echo "Runner: ${{ github.event.inputs.runner || 'ubuntu-24.04' }}"
           nproc
           free -h
           df -h /
@@ -111,7 +149,9 @@ jobs:
           {
             echo '## Build completed'
             echo
-            echo 'Artifact: `u60pro-openwrt-25.12.6-universal`'
+            echo 'Artifact: `u60pro-openwrt-25.12.6-universal-${{ steps.stamp.outputs.date }}`'
+            echo
+            echo 'Build time (Asia/Shanghai): ${{ steps.stamp.outputs.date }}'
             echo
             echo 'SHA256:'
             cat dist/u60pro-openwrt-25.12.6-universal.tar.gz.sha256
@@ -120,7 +160,7 @@ jobs:
       - name: Upload firmware bundle
         uses: actions/upload-artifact@v4
         with:
-          name: u60pro-openwrt-25.12.6-universal
+          name: u60pro-openwrt-25.12.6-universal-${{ steps.stamp.outputs.date }}
           path: |
             dist/u60pro-openwrt-25.12.6-universal.tar.gz
             dist/u60pro-openwrt-25.12.6-universal.tar.gz.sha256
