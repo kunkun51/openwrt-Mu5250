@@ -32,9 +32,11 @@ on:
         required: false
         default: http://192.168.0.2:8000
         type: string
-  # Nightly build: 22:00 UTC == 06:00 Asia/Shanghai (GitHub cron is always UTC).
+  # Nightly build: 06:23 Asia/Shanghai == 22:23 UTC (GitHub cron is always UTC).
+  # Avoid minute 0: GitHub's scheduler is heavily loaded at the top of every hour
+  # and may delay or drop runs.
   schedule:
-    - cron: '0 22 * * *'
+    - cron: '23 22 * * *'
 
 permissions:
   # Write is required to push the upstream merge result back to this fork.

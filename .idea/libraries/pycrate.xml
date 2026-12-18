@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="pycrate">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/rootfs-overlay/usr/lib/u60-signaling/pycrate.zip!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
