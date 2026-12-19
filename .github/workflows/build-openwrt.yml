@@ -36,7 +36,7 @@ on:
   # Avoid minute 0: GitHub's scheduler is heavily loaded at the top of every hour
   # and may delay or drop runs.
   schedule:
-    - cron: '23 22 * * *'
+    - cron: '23 17 * * *'
 
 permissions:
   # Write is required to push the upstream merge result back to this fork.
