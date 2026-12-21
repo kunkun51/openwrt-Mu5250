@@ -35,8 +35,8 @@ on:
   # Nightly build: 06:23 Asia/Shanghai == 22:23 UTC (GitHub cron is always UTC).
   # Avoid minute 0: GitHub's scheduler is heavily loaded at the top of every hour
   # and may delay or drop runs.
-  schedule:
-    - cron: '23 17 * * *'
+#  schedule:
+#    - cron: '23 18 * * *'
 
 permissions:
   # Write is required to push the upstream merge result back to this fork.
